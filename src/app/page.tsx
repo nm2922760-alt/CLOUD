@@ -38,6 +38,53 @@ type CloudData = {
   summaries: Summary[];
 };
 
+type CloudTaskRow = {
+  id: string;
+  title: string;
+  task_date: string;
+  priority: string;
+  done: boolean;
+};
+
+type CloudNoteRow = {
+  id: string;
+  title: string;
+  body: string;
+  note_date: string;
+};
+
+type CloudSummaryRow = {
+  id: string;
+  summary_date: string;
+  done_text: string;
+  pending_text: string;
+  reflection: string;
+};
+
+type TaskComposerProps = {
+  title: string;
+  setTitle: (value: string) => void;
+  priority: string;
+  setPriority: (value: string) => void;
+  add: () => Promise<void>;
+  saving: boolean;
+};
+
+type TaskListProps = {
+  tasks: Task[];
+  toggle: (id: string) => Promise<void>;
+  remove: (id: string) => Promise<void>;
+};
+
+type NoteComposerProps = {
+  title: string;
+  setTitle: (value: string) => void;
+  body: string;
+  setBody: (value: string) => void;
+  add: () => Promise<void>;
+  saving: boolean;
+};
+
 const emptyData: CloudData = {
   tasks: [],
   notes: [],
@@ -157,7 +204,7 @@ export default function Home() {
     }
 
     const next: CloudData = {
-      tasks: (t.data ?? []).map((x: any) => ({
+      tasks: (t.data ?? []).map((x: CloudTaskRow) => ({
         id: x.id,
         title: x.title,
         date: x.task_date,
@@ -165,14 +212,14 @@ export default function Home() {
         done: x.done,
       })),
 
-      notes: (n.data ?? []).map((x: any) => ({
+      notes: (n.data ?? []).map((x: CloudNoteRow) => ({
         id: x.id,
         title: x.title,
         body: x.body,
         date: x.note_date,
       })),
 
-      summaries: (s.data ?? []).map((x: any) => ({
+      summaries: (s.data ?? []).map((x: CloudSummaryRow) => ({
         id: x.id,
         date: x.summary_date,
         done: x.done_text,
@@ -256,12 +303,17 @@ export default function Home() {
     localStorage.setItem("cloud-theme", dark ? "dark" : "light");
   }, [dark]);
 
-  // تحديث حقول الملخص عند تغيير اليوم.
+  // تحديث حقول الملخص عند تغيير اليوم أو بيانات الملخص.
   useEffect(() => {
     setSummaryDone(currentSummary?.done ?? "");
     setSummaryPending(currentSummary?.pending ?? "");
     setSummaryReflection(currentSummary?.reflection ?? "");
-  }, [date, summaries]);
+  }, [
+    date,
+    currentSummary?.done,
+    currentSummary?.pending,
+    currentSummary?.reflection,
+  ]);
 
   async function authenticate() {
     if (!supabase) {
@@ -1017,7 +1069,7 @@ function TaskComposer({
   setPriority,
   add,
   saving,
-}: any) {
+}: TaskComposerProps) {
   return (
     <div className="composer">
       <input
@@ -1041,7 +1093,7 @@ function TaskComposer({
   );
 }
 
-function TaskList({ tasks, toggle, remove }: any) {
+function TaskList({ tasks, toggle, remove }: TaskListProps) {
   if (!tasks.length) {
     return (
       <Empty text="لا توجد مهام هنا حتى الآن. أضف مهمة وابدأ يومك!" />
@@ -1050,7 +1102,7 @@ function TaskList({ tasks, toggle, remove }: any) {
 
   return (
     <div className="task-list">
-      {tasks.map((t: Task) => (
+      {tasks.map((t) => (
         <div className={`task-row ${t.done ? "is-done" : ""}`} key={t.id}>
           <button
             className="check-task"
@@ -1094,7 +1146,7 @@ function NoteComposer({
   setBody,
   add,
   saving,
-}: any) {
+}: NoteComposerProps) {
   return (
     <div className="note-composer">
       <input
